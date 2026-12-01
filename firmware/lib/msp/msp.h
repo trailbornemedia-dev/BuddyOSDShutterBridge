@@ -11,6 +11,8 @@ namespace msp {
     enum : uint16_t {
         MSP_STATUS    = 101,     // v1: flight mode flags (incl. ARM), sensors, etc.
         MSP_RC        = 105,     // v1: channelCount x u16 (RC channel values, us)
+        MSP_RAW_GPS   = 106,     // v1: fix, sats, lat, lon, alt, speed, course (Buddy OSD)
+        MSP_ATTITUDE  = 108,     // v1: roll, pitch (0.1 deg), yaw (deg) (Buddy OSD)
         MSP_BOXIDS    = 119,     // v1: permanent box IDs in flight-mode-flag bit order
         MSP_RTC       = 247,     // v1: RTC clock (empty reply until the FC has a time)
         MSP2_SET_TEXT = 0x3007,  // v2: set craft/pilot name & custom OSD messages

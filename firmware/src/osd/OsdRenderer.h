@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "buddy/BuddyLink.h"
 #include "camera/Camera.h"
 #include "config/Settings.h"
 #include "fc/FlightController.h"
@@ -18,6 +19,11 @@ class OsdRenderer {
     // `online` = camera connected AND telemetry is fresh.
     void update(const CameraStatus& st, bool online);
 
+    // Source for OsdField::Buddy (nullptr on boards without LoRa -> slot stays blank)
+    void setBuddy(const BuddyLink* b) {
+        buddy_ = b;
+    }
+
    private:
     void formatField(OsdField f, const CameraStatus& st, bool online, char* out, size_t n);
 
@@ -27,5 +33,6 @@ class OsdRenderer {
     uint32_t          refreshMs_;
     uint32_t          lastMs_        = 0;
     uint32_t          lastRefreshMs_ = 0;
+    const BuddyLink*  buddy_         = nullptr;
     char              last_[4][32]   = {{0}};
 };

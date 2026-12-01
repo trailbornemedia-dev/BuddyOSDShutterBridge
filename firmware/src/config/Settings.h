@@ -3,6 +3,7 @@
 
 #include <cstdint>
 
+#include "config.h"
 #include "control/Modes.h"
 
 // What a given OSD "Custom Msg" slot displays
@@ -15,6 +16,7 @@ enum class OsdField : uint8_t {
     TimeLeft,
     Resolution,
     Fps,
+    Buddy,  // Buddy OSD: distance, height difference, turn angle (boards with LoRa only)
     _Count,
 };
 
@@ -43,8 +45,13 @@ struct Settings {
     char    camNamePrefix[16] = "OsmoNano";
 
     // --- OSD: which field each of the 4 Custom Msg slots shows ---
+#if BUDDY_ENABLED
+    OsdField osdSlot[4] = {OsdField::RecStatus, OsdField::Battery, OsdField::Mode,
+                           OsdField::Buddy};
+#else
     OsdField osdSlot[4] = {OsdField::RecStatus, OsdField::Battery, OsdField::Mode,
                            OsdField::SdFree};
+#endif
 
     // --- Camera modes: AUX channel + active range per function (Modes.h) ---
     ModeRange modes[FUNC_COUNT] = {};

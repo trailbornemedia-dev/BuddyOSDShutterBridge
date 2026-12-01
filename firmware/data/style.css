@@ -663,3 +663,15 @@ button.primary:hover {
   margin: 12px 0;
   text-align: left;
 }
+
+/* Buddy OSD status card */
+.stat.wide {
+  grid-column: 1 / -1;
+}
+.stat .v.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  letter-spacing: 0.5px;
+}
+.stat .v.small {
+  font-size: 14px;
+}

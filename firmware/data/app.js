@@ -7,12 +7,26 @@ const OSD_FIELDS = [
   "Time left",
   "Resolution",
   "FPS",
+  "Buddy",
 ];
+const BUDDY_FIELD = 8; // only offered when the board has the LoRa radio (cfg.buddy)
+
+// XIAO ESP32-C3 pad names, so the pin picker shows "D7 (GPIO20)" instead of "GPIO20"
+const XIAO_PADS = {
+  2: "D0", 3: "D1", 4: "D2", 5: "D3", 6: "D4", 7: "D5",
+  21: "D6", 20: "D7", 8: "D8", 9: "D9", 10: "D10",
+};
+function pinLabel(p) {
+  const pad = cfg && cfg.board === "xiao-esp32c3" ? XIAO_PADS[p] : null;
+  return pad ? `${pad} (GPIO${p})` : `GPIO${p}`;
+}
 
 const CAM_TYPE_NAMES = ["DJI Osmo (Nano)", "DJI Action / 360", "GoPro"];
 const BOARD_NAMES = {
   "esp32s3-zero": "ESP32-S3-Zero",
   "m5stamp-s3a": "M5Stack Stamp-S3A",
+  "esp32c3-supermini": "ESP32-C3 Super Mini",
+  "xiao-esp32c3": "Seeed XIAO ESP32-C3 + Buddy OSD",
 };
 
 const GOPRO_TYPE = 2;
@@ -99,9 +113,10 @@ async function loadConfig() {
       (i) =>
         `<div class="row"><label>Custom Msg ${i}</label><div class="ctl">` +
         `<select id="s${i}">` +
-        OSD_FIELDS.map(
-          (o, k) =>
-            `<option value="${k}"${k === cfg.osd[i] ? " selected" : ""}>${o}</option>`,
+        OSD_FIELDS.map((o, k) =>
+          k === BUDDY_FIELD && !cfg.buddy
+            ? ""
+            : `<option value="${k}"${k === cfg.osd[i] ? " selected" : ""}>${o}</option>`,
         ).join("") +
         `</select></div></div>`,
     )
@@ -184,8 +199,8 @@ function renderUartPins() {
   $("uartcard").hidden = !cfg.pins;
   if (!cfg.pins) return;
   const opts = (def) =>
-    `<option value="-1">Default (GPIO${def})</option>` +
-    cfg.pins.map((p) => `<option value="${p}">GPIO${p}</option>`).join("");
+    `<option value="-1">Default: ${pinLabel(def)}</option>` +
+    cfg.pins.map((p) => `<option value="${p}">${pinLabel(p)}</option>`).join("");
   $("rxpin").innerHTML = opts(cfg.rxd);
   $("txpin").innerHTML = opts(cfg.txd);
   $("rxpin").value = cfg.rx;
@@ -534,6 +549,43 @@ const fmtLeft = (s) => {
     String(Math.floor(s / 60) % 60).padStart(2, "0")
   );
 };
+// Betaflight font arrows 0x60..0x6F (0 = down, 4 = right, 8 = up, 12 = left) -> Unicode
+const ARROWS8 = ["↑", "↗", "→", "↘", "↓", "↙", "←", "↖"];
+function osdToUnicode(t) {
+  return (t || "").replace(/[\x60-\x6f]/g, (c) => {
+    const k = (24 - (c.charCodeAt(0) - 0x60)) % 16; // 22.5 deg steps, clockwise from up
+    return ARROWS8[Math.round(k / 2) % 8];
+  });
+}
+
+// Buddy OSD live status (OSD tab); hidden on boards without the LoRa radio
+function renderBuddy(b) {
+  $("buddycard").hidden = !b;
+  if (!b) return;
+  const hex = (v) => (+v || 0).toString(16).toUpperCase().padStart(4, "0");
+  if (!b.lora) {
+    // No Ra-02 at power-up: solo mode (OSD shows NO LORA until armed, then nothing)
+    $("bdtext").textContent = "NO LORA";
+    $("bdlink").textContent = "Solo mode";
+    $("bdsig").textContent = "-";
+    $("bdgps").textContent = "-";
+    $("bdid").textContent =
+      "No LoRa module found at power-up (code " + b.err + "). " +
+      "Plug the Ra-02 in with the power off, then power up again.";
+    return;
+  }
+  $("bdtext").textContent = osdToUnicode(b.text) || "-";
+  $("bdlink").textContent = !b.seen
+    ? "not seen yet"
+    : `${hex(b.bid)} · ${((b.agems ?? b.age * 1000) / 1000).toFixed(1)}s ago${b.bfix ? "" : " · no fix"}`;
+  $("bdsig").textContent = b.seen ? `${b.rssi} dBm · SNR ${b.snr}` : "-";
+  $("bdgps").textContent = !b.fc
+    ? "no data from FC"
+    : `${b.fix ? "fix" : "no fix"} · ${b.sats} sats`;
+  const rate = b.every ? ` · ${(1000 / b.every).toFixed(1)}/s, ${b.air} ms each` : "";
+  $("bdid").textContent = `Own ID ${hex(b.id)} · sent ${b.tx}${rate} · received ${b.rx}`;
+}
+
 async function tick() {
   try {
     const r = await fetch("/status.json", {
@@ -589,6 +641,7 @@ async function tick() {
     $("battbar").style.width = (s.online ? s.batt : 0) + "%";
     $("sd").textContent = s.online ? (s.sd / 1024).toFixed(1) + "G" : "--";
     $("left").textContent = s.online ? fmtLeft(s.left) : "--:--";
+    renderBuddy(s.buddy);
 
     if (cfg)
       cfg.modes.forEach((_, i) => {

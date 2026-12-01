@@ -7,6 +7,19 @@
 void OsdRenderer::formatField(OsdField f, const CameraStatus& st, bool online, char* out,
                               size_t n) {
     out[0] = '\0';
+    // Buddy OSD works without a camera, so it comes before the camera-online check
+    if (f == OsdField::Buddy) {
+        if (!buddy_)
+            return;
+        if (!buddy_->radioOk()) {
+            // Solo flight without the Ra-02: hint on the ground, clean OSD once armed
+            if (!(fc_.armedKnown() && fc_.armed()))
+                snprintf(out, n, "NO LORA");
+            return;
+        }
+        snprintf(out, n, "%s", buddy_->text());
+        return;
+    }
     if (!online) {
         if (f == OsdField::RecStatus)
             snprintf(out, n, "CAM OFF");

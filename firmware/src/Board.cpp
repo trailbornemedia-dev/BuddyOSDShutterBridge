@@ -71,12 +71,16 @@ const char* boardId() {
 #if CONFIG_IDF_TARGET_ESP32S3
 static const uint8_t UART_PINS[] = {1,  2,  3,  4,  5,  6,  7,  8,  9,  10, 11, 12, 13, 14,
                                     15, 16, 17, 18, 21, 38, 39, 40, 41, 42, 43, 44, 47, 48};
+#elif defined(BOARD_XIAO_ESP32C3)
+// XIAO pads not taken by the Ra-02 (D1..D6 = GPIO3,4,5,6,7,21):
+// D0 = GPIO2, D7 = GPIO20, D8 = GPIO8, D10 = GPIO10 (D9 = GPIO9 is the BOOT button)
+static const uint8_t UART_PINS[] = {2, 8, 10, 20};
 #else
 static const uint8_t UART_PINS[] = {0, 1, 2, 3, 4, 5, 6, 7, 10, 20, 21};
 #endif
 
 static bool pinReserved(uint8_t pin) {
-    if (pin == STATUS_LED_PIN)
+    if ((int)pin == STATUS_LED_PIN)
         return true;
 #ifdef STAMP_S3A_LED_POWER_PIN
     if (s_variant == BoardVariant::StampS3A && pin == STAMP_S3A_LED_POWER_PIN)

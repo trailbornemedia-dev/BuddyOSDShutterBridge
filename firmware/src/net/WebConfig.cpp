@@ -225,6 +225,7 @@ ApiReply WebConfig::handleConfig(const ApiArgs& a) {
     doc["wake"]  = s_.autoWake;   // wake a powered-off camera on boot
     doc["fw"]    = FW_VERSION;
     doc["board"] = boardId();  // variant running now (resolved at boot)
+    doc["buddy"] = buddy_ ? 1 : 0;  // Buddy OSD (LoRa) available: the UI offers the field
     if (boardHasVariants())
         doc["bvar"] = s_.boardVariant;  // saved choice, 0 = auto
 
@@ -264,6 +265,28 @@ ApiReply WebConfig::handleStatus(const ApiArgs& a) {
         doc["paired"]         = s.paired ? 1 : 0;
     } else {
         doc["online"] = 0;
+    }
+    if (buddy_) {
+        const BuddyStatus b  = buddy_->status();
+        JsonObject        bo = doc["buddy"].to<JsonObject>();
+        bo["text"]           = buddy_->text();
+        bo["lora"]           = b.radioOk ? 1 : 0;
+        bo["err"]            = b.radioErr;
+        bo["id"]             = b.nodeId;
+        bo["fc"]             = b.fcAlive ? 1 : 0;
+        bo["fix"]            = b.ownFix ? 1 : 0;
+        bo["sats"]           = b.ownSats;
+        bo["seen"]           = b.seen ? 1 : 0;
+        bo["age"]            = b.ageMs / 1000;
+        bo["agems"]          = b.ageMs;
+        bo["air"]            = b.airMs;
+        bo["every"]          = b.txEveryMs;
+        bo["bid"]            = b.buddyId;
+        bo["bfix"]           = b.buddyFix ? 1 : 0;
+        bo["rssi"]           = (int)lroundf(b.rssi);
+        bo["snr"]            = roundf(b.snr * 10) / 10;
+        bo["rx"]             = b.rxCount;
+        bo["tx"]             = b.txCount;
     }
     doc["aux1"]  = rc_ ? rc_->aux(1) : 0;
     doc["armed"] = lastArmed_ ? 1 : 0;

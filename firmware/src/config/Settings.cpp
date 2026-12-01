@@ -39,6 +39,8 @@ const char* osdFieldName(OsdField f) {
             return "Resolution";
         case OsdField::Fps:
             return "FPS";
+        case OsdField::Buddy:
+            return "Buddy";
         default:
             return "?";
     }

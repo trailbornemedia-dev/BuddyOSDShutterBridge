@@ -30,6 +30,20 @@ struct FcTime {
     uint8_t  seconds = 0;
 };
 
+// Own position and heading from the FC (MSP_RAW_GPS + MSP_ATTITUDE), used by Buddy OSD
+struct FcNav {
+    bool     everGps  = false;  // at least one MSP_RAW_GPS reply since boot
+    uint32_t gpsMs    = 0;      // millis() of the last MSP_RAW_GPS reply
+    bool     fix      = false;
+    uint8_t  sats     = 0;
+    int32_t  lat      = 0;  // degrees * 1e7
+    int32_t  lon      = 0;  // degrees * 1e7
+    int16_t  altM     = 0;  // metres above sea level
+    uint16_t speedCms = 0;  // ground speed, cm/s
+    uint16_t courseDd = 0;  // course over ground, 0.1 deg
+    int16_t  yawDeg   = 0;  // heading 0..359 (IMU, GPS-corrected without compass)
+};
+
 class FlightController {
    public:
     virtual ~FlightController()                                          = default;
@@ -40,4 +54,5 @@ class FlightController {
     virtual bool           armed() const                                 = 0;
     virtual bool           armedKnown() const                            = 0;
     virtual void           setOsdMessage(uint8_t slot, const char* text) = 0;
+    virtual const FcNav&   nav() const                                   = 0;
 };

@@ -3,6 +3,7 @@
 
 #include "Board.h"
 #include "SerialConsole.h"
+#include "buddy/BuddyLink.h"
 #include "StatusLed.h"
 #include "camera/BleTxPower.h"
 #include "camera/dji/DjiActionCamera.h"
@@ -24,6 +25,9 @@ static StatusLed      led(STATUS_LED_PIN, STATUS_LED_RGB, STATUS_LED_ACTIVE_LOW)
 static BfBridge       bridge(FC_UART);
 static SerialConsole  console(web);
 static Camera*        cam = nullptr;
+#if BUDDY_ENABLED
+static BuddyLink      buddy;
+#endif
 
 // Betaflight bridge mode: runtime-only (never saved), reboot to exit. While set,
 // the camera task self-exits and the loop pumps MSP bytes instead
@@ -100,6 +104,13 @@ void setup() {
     int rxPin, txPin;
     boardFcPins(g_settings.fcRxPin, g_settings.fcTxPin, rxPin, txPin);
     fc.setPins(rxPin, txPin);
+#if BUDDY_ENABLED
+    buddy.begin();  // looks for the Ra-02 once; unplugged = solo mode
+    // GPS + attitude over MSP only when there is a radio to share them with
+    fc.enableNav(buddy.radioOk(), 50);  // 50 ms alternating = GPS and attitude at 10 Hz
+    osd.setBuddy(&buddy);
+    web.attachBuddy(&buddy);
+#endif
     fc.begin();
     applyActions();
     web.attachStatus(&cam->status(), &fc.rc());
@@ -124,6 +135,9 @@ void loop() {
     }
 
     fc.poll();
+#if BUDDY_ENABLED
+    buddy.poll(fc.nav());
+#endif
 
     const RcState& rc    = fc.rc();
     const uint32_t now   = millis();
@@ -161,6 +175,16 @@ void loop() {
                       online ? "on" : "off", toString(s.recState),
                       (unsigned long)(s.recElapsedS / 60), (unsigned long)(s.recElapsedS % 60),
                       s.batteryPct, rc.aux(1), armed, rc.valid ? "ok" : "--");
+#if BUDDY_ENABLED
+        const BuddyStatus b = buddy.status();
+        const FcNav&      n = fc.nav();
+        Serial.printf("buddy[%04X] lora:%s gps:%s fix:%d sats:%u alt:%dm yaw:%d spd:%.1fm/s | "
+                      "seen:%s age:%lus rssi:%.0f snr:%.1f rx:%lu tx:%lu | OSD \"%s\"\n",
+                      b.nodeId, b.radioOk ? "ok" : "--", b.fcAlive ? "ok" : "--", (int)n.fix,
+                      (unsigned)n.sats, (int)n.altM, (int)n.yawDeg, n.speedCms / 100.0,
+                      b.seen ? "yes" : "no", (unsigned long)(b.ageMs / 1000), b.rssi, b.snr,
+                      (unsigned long)b.rxCount, (unsigned long)b.txCount, buddy.text());
+#endif
     }
 
 #if CONFIG_FREERTOS_UNICORE

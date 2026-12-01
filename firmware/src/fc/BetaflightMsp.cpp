@@ -51,6 +51,14 @@ void BetaflightMsp::poll() {
         lastStatusMs_ = now;
         requestStatus();
     }
+
+    // Buddy OSD: own GPS position and heading, alternating (each at half the poll rate)
+    if (navEnabled_ && now - lastNavMs_ >= navPollMs_) {
+        lastNavMs_ = now;
+        auto f     = msp::encodeV1(navGpsNext_ ? msp::MSP_RAW_GPS : msp::MSP_ATTITUDE);
+        serial_.write(f.data(), f.size());
+        navGpsNext_ = !navGpsNext_;
+    }
 }
 
 void BetaflightMsp::requestRc() {
@@ -106,6 +114,23 @@ void BetaflightMsp::onMessage(const msp::Message& m) {
                                ((uint32_t)m.payload[8] << 16) | ((uint32_t)m.payload[9] << 24);
         armed_               = (flags >> armBit_) & 1;
         armedKnown_          = true;
+    } else if (m.cmd == msp::MSP_RAW_GPS && m.len >= 14) {
+        // fixType u8, numSat u8, lat i32, lon i32 (1e7), alt u16 (m), speed u16 (cm/s), ...
+        const uint8_t* p = m.payload;
+        nav_.fix         = p[0] != 0;
+        nav_.sats        = p[1];
+        memcpy(&nav_.lat, p + 2, 4);
+        memcpy(&nav_.lon, p + 6, 4);
+        const uint16_t altM = (uint16_t)p[10] | ((uint16_t)p[11] << 8);
+        nav_.altM           = altM > 32767 ? 32767 : (int16_t)altM;
+        nav_.speedCms       = (uint16_t)p[12] | ((uint16_t)p[13] << 8);
+        if (m.len >= 16)
+            nav_.courseDd = (uint16_t)p[14] | ((uint16_t)p[15] << 8);
+        nav_.gpsMs          = millis();
+        nav_.everGps        = true;
+    } else if (m.cmd == msp::MSP_ATTITUDE && m.len >= 6) {
+        // roll i16, pitch i16 (0.1 deg), yaw i16 (deg)
+        nav_.yawDeg = (int16_t)((uint16_t)m.payload[4] | ((uint16_t)m.payload[5] << 8));
     }
 }
 

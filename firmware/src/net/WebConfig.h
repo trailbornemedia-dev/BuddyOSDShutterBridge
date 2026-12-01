@@ -8,6 +8,7 @@
 #include <deque>
 #include <mutex>
 
+#include "buddy/BuddyLink.h"
 #include "camera/Camera.h"
 #include "config/Settings.h"
 #include "fc/FlightController.h"
@@ -33,6 +34,11 @@ class WebConfig {
 
     void attachCamera(Camera* cam) {
         camera_ = cam;
+    }
+
+    // Buddy OSD live status for /status.json (boards with LoRa only)
+    void attachBuddy(const BuddyLink* b) {
+        buddy_ = b;
     }
 
     // True once after the user saves; main consumes it to re-apply runtime config
@@ -86,6 +92,7 @@ class WebConfig {
     AsyncWebServer      server_;
     DNSServer           dns_;  // answers every name with the AP address (captive portal)
     Camera*             camera_       = nullptr;
+    const BuddyLink*    buddy_        = nullptr;
     const CameraStatus* camStatus_    = nullptr;
     const RcState*      rc_           = nullptr;
     bool                apUp_         = false;
