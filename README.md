@@ -1,3 +1,24 @@
+> [!IMPORTANT]
+> **This is Buddy OSD (based on ShutterBridge), an unofficial, modified version of
+> [ShutterBridge](https://github.com/YLabs-FPV/ShutterBridge) by YarosFPV.**
+> It is not the official ShutterBridge and is not made, endorsed or supported by YarosFPV.
+>
+> It adds **Buddy OSD** for the Seeed XIAO ESP32-C3 with a 433 MHz LoRa module (Ra-02):
+> two quads exchange their GPS positions, and each pilot sees the distance, direction
+> and altitude difference to the other quad in the Betaflight OSD, e.g. `850M ↗ +40`.
+> Camera control works as in ShutterBridge 0.3.1.
+>
+> - Setup, wiring and flashing: [BUDDY-OSD.md](BUDDY-OSD.md) (Deutsch: [BUDDY-OSD.de.md](BUDDY-OSD.de.md))
+> - What was changed, and when: [NOTICE](NOTICE). License: [GPL-3.0-or-later](LICENSE)
+> - Standalone Buddy OSD without camera control (Arduino sketch):
+>   [buddyosdarduino](https://github.com/trailbornemedia-dev/buddyosdarduino)
+> - Please don't report problems with this version to the ShutterBridge project.
+>
+> The original ShutterBridge README follows unchanged. Its website and web flasher
+> install the **official** firmware, which does not include Buddy OSD.
+
+---
+
 <div align="center">
 
 <img src="site/public/favicon.svg" alt="ShutterBridge" width="96" height="96" />

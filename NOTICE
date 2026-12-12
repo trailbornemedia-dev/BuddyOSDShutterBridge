@@ -1,0 +1,81 @@
+Buddy OSD (based on ShutterBridge)
+==================================
+
+This repository is a MODIFIED VERSION of ShutterBridge.
+It is not the official ShutterBridge, and it is not made, endorsed or
+supported by YarosFPV. Please report problems with this version to this
+repository, not to the original project.
+
+
+Original work
+-------------
+ShutterBridge
+Copyright (C) 2026 YarosFPV
+https://github.com/YLabs-FPV/ShutterBridge
+Licensed under the GNU General Public License v3.0 or later.
+
+Base version: ShutterBridge 0.3.1, upstream commit
+de3291d15f08ce2792133a4f060e71c606205157 (2026-11-24).
+
+
+Modifications
+-------------
+Buddy OSD modifications Copyright (C) 2026 FlipsFPV
+
+Modified by FlipsFPV from 2026-11-28 to 2026-12-01
+(firmware versions 0.3.1-buddy1 to 0.3.1-buddy5).
+First published in this repository on 2026-12-12 as version 0.3.1-buddy5.
+
+Summary of the changes:
+
+  Added
+    firmware/src/buddy/BuddyCore.h      Buddy OSD protocol core: radio settings,
+                                        packet format v2, dead reckoning, OSD text
+    firmware/src/buddy/BuddyLink.h/.cpp LoRa link (SX1278 / Ra-02), buddy state
+                                        and OSD text inside ShutterBridge
+    BUDDY-OSD.md, BUDDY-OSD.de.md       documentation of the fork (EN / DE)
+    NOTICE                              this file
+
+  Changed
+    firmware/platformio.ini             new board env "xiao-esp32c3" (default
+                                        env), RadioLib dependency
+    firmware/src/config.h               XIAO ESP32-C3 board block with LoRa pins,
+                                        FW_VERSION "0.3.1-buddy5",
+                                        OSD_UPDATE_MS 250 -> 100
+    firmware/src/Board.cpp              FC UART pin list for the XIAO
+    firmware/src/main.cpp               start and poll the buddy link, serial
+                                        status line
+    firmware/src/fc/FlightController.h  FcNav (GPS position, speed, course, yaw)
+    firmware/src/fc/BetaflightMsp.*     optional MSP_RAW_GPS / MSP_ATTITUDE polling
+    firmware/lib/msp/msp.h              MSP_RAW_GPS and MSP_ATTITUDE constants
+    firmware/src/config/Settings.*      new OSD field "Buddy"
+    firmware/src/osd/OsdRenderer.*      renders the Buddy field
+    firmware/src/net/WebConfig.*        buddy data in config.json and status.json
+    firmware/data/app.js, index.html,
+    style.css                           "Buddy OSD" card, XIAO pad names
+    README.md                           notice about this fork at the top
+
+The exact changes are the commits of this repository after the base commit:
+https://github.com/trailbornemedia-dev/BuddyOSDShutterBridge/compare/de3291d15f08ce2792133a4f060e71c606205157...main
+
+
+License
+-------
+The combined firmware in this repository, including the Buddy OSD parts, is
+distributed under the GNU General Public License v3.0 or later (see LICENSE).
+No additional restrictions apply.
+
+Every firmware binary of this fork is built from a tagged version of this
+repository. The tag is named after the firmware version shown in the Web UI,
+for example tag v0.3.1-buddy5 for firmware 0.3.1-buddy5.
+
+The Buddy OSD protocol core (BuddyCore.h) and a standalone Arduino sketch
+without any ShutterBridge code are also available here:
+https://github.com/trailbornemedia-dev/buddyosdarduino
+
+
+Names
+-----
+"ShutterBridge" is the name of the original project by YarosFPV. This fork
+uses it only to say where the code comes from. The version suffix "-buddyN"
+marks firmware built from this fork.
